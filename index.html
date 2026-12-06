@@ -67,8 +67,8 @@ p{margin:0 0 12px}
   <div id="visitList"></div>
   <details class="card"><summary class="big">Cómo se usa</summary>
     <p>1. Llene torre, piso y apartamento, y cuántas habitaciones y baños tiene.</p>
-    <p>2. Siga las pantallas: cada una pide una foto concreta. Son pocas fotos por espacio (vista desde la puerta, vista contraria y lo que haga falta) y los daños.</p>
-    <p>3. Si ve un daño, use «Agregar daño»: una foto de lejos y una de cerca con flexómetro o fisurómetro.</p>
+    <p>2. Siga las pantallas: una foto general por espacio (dos en la sala – comedor).</p>
+    <p>3. Si ve un daño, use «Agregar daño» y tome una foto de cerca con flexómetro o fisurómetro.</p>
     <p>4. Al terminar, grabe un solo video del recorrido completo en el mismo orden.</p>
     <p>5. En «Resumen» copie los números de foto al acta y toque «Enviar fotos y video»: elija OneDrive y la carpeta «6. Entrada app». Todo queda en Torre / Piso / Apto sin hacer nada más.</p>
     <p>Las fotos quedan guardadas en este celular hasta que usted las borre, aunque se cierre la app.</p>
@@ -139,7 +139,7 @@ p{margin:0 0 12px}
 <section id="vDmg" class="hidden">
   <div class="where" id="dWhere"></div>
   <h1>Daños en este espacio</h1>
-  <p class="tip">Fisuras, humedades, piezas rotas o desprendidas. Por cada daño: foto de lejos (ubicación) y foto de cerca con flexómetro o fisurómetro.</p>
+  <p class="tip">Fisuras, humedades, piezas rotas o desprendidas. Por cada daño, una foto de cerca con flexómetro o fisurómetro como escala.</p>
   <div id="dList"></div>
   <button class="btn" id="bAddDmg">+ Agregar daño</button>
   <div class="nav">
@@ -209,16 +209,17 @@ const v2=t=>P('V2','Vista contraria',t||'Párese en el fondo mirando hacia la pu
 const ceil=()=>P('TECHO','Techo','Apunte hacia arriba, incluya las esquinas con los muros.','tec');
 
 function plan(cfg){
+  const one=(c,t)=>[P('GEN','Vista general',t||'Desde la puerta, que se vean muros, piso y techo.',c)];
   const sp=[];
   sp.push({id:'ACC',n:'Acceso',shots:[P('PUERTA','Puerta con número del apto','Que se lea la nomenclatura. Esta foto identifica el apartamento.','car')]});
-  sp.push({id:'SAL',n:'Sala – comedor',shots:[v1(),v2(),ceil(),P('VENT','Ventanería','Ventanas, marcos y vidrios.','car')]});
-  sp.push({id:'COC',n:'Cocina',shots:[P('GEN','Vista general','Que se vean enchapes, muros y piso.','enc'),P('MESON','Mesón y lavaplatos','Incluya grifería y el techo si alcanza.','ins')]});
-  sp.push({id:'ROP',n:'Zona de ropas',shots:[P('GEN','Vista general','Lavadero, llaves, muros y piso en una sola foto.','ins')]});
-  for(let i=1;i<=cfg.hab;i++) sp.push({id:'HAB'+i,n:'Habitación '+i,shots:[v1(),v2('Párese al fondo mirando hacia la puerta. Que se vean el piso y el clóset.'),P('VENT','Ventana y techo','Ventana completa, con el techo arriba.','car')]});
-  for(let i=1;i<=cfg.ban;i++) sp.push({id:'BAN'+i,n:'Baño '+i,shots:[P('GEN','Vista general','Desde la puerta: sanitario, lavamanos, piso y muros.','enc'),P('DUCHA','Ducha','Enchape de la ducha y división.','enc'),ceil()]});
-  if(cfg.est) sp.push({id:'EST',n:'Estudio / otro',shots:[v1(),v2()]});
-  if(cfg.bal) sp.push({id:'BAL',n:'Balcón',shots:[P('GEN','Vista general','Piso, baranda y muro de fachada.','fac'),P('OBRA','Vista hacia la obra','Hacia el lote de San Simón T3, si se ve desde aquí.','fac',1)]});
-  if(cfg.par) sp.push({id:'PAR',n:'Parqueadero / útil',shots:[P('GEN','Vista general','Que se vea el número del parqueadero o del útil.','obs')]});
+  sp.push({id:'SAL',n:'Sala – comedor',shots:[v1(),v2()]});
+  sp.push({id:'COC',n:'Cocina',shots:one('enc','Que se vean enchapes, mesón, piso y techo.')});
+  sp.push({id:'ROP',n:'Zona de ropas',shots:one('ins','Lavadero, muros y piso en una sola foto.')});
+  for(let i=1;i<=cfg.hab;i++) sp.push({id:'HAB'+i,n:'Habitación '+i,shots:one('mur','Desde la puerta, que se vean muros, ventana, piso y techo.')});
+  for(let i=1;i<=cfg.ban;i++) sp.push({id:'BAN'+i,n:'Baño '+i,shots:one('enc','Desde la puerta: ducha, aparatos, enchapes y piso.')});
+  if(cfg.est) sp.push({id:'EST',n:'Estudio / otro',shots:one('mur')});
+  if(cfg.bal) sp.push({id:'BAL',n:'Balcón',shots:one('fac','Piso, baranda y muro de fachada.')});
+  if(cfg.par) sp.push({id:'PAR',n:'Parqueadero / útil',shots:one('obs','Que se vea el número del parqueadero o del útil.')});
   sp.push({id:'REC',n:'Video del recorrido',fin:true,shots:[{k:'RECORRIDO',l:'Video del recorrido completo',t:'Un solo video, despacio y sin cortar, en el mismo orden: acceso, sala, cocina, ropas, habitaciones, baños, balcón. En cada espacio gire lentamente mostrando muros, piso y techo, y deténgase unos segundos en cada daño.',c:'obs',type:'video',opt:false}]});
   return sp;
 }
@@ -330,11 +331,11 @@ let dmgCapture=null;
 const capIn=document.createElement('input');capIn.type='file';capIn.id='capIn';capIn.accept='image/*';capIn.setAttribute('capture','environment');capIn.className='hidden';document.body.appendChild(capIn);
 async function renderDmg(){
   const s=steps[cur],sp=V.spaces[s.si],list=V.dmg[sp.id]||[];show('vDmg');$('dWhere').textContent=sp.n;
-  let h='';for(let i=0;i<list.length;i++){const d=list[i];const L=V.st[sp.id+'|D'+d.id+'L'],C=V.st[sp.id+'|D'+d.id+'C'];
-    const uL=L&&L.ok?await urlFor(fkey(sp.id,'D'+d.id+'L')):null,uC=C&&C.ok?await urlFor(fkey(sp.id,'D'+d.id+'C')):null;
+  let h='';for(let i=0;i<list.length;i++){const d=list[i];const F=V.st[sp.id+'|D'+d.id+'F'];
+    const uF=F&&F.ok?await urlFor(fkey(sp.id,'D'+d.id+'F')):null;
     h+=`<div class="dmg"><div class="big">Daño ${i+1} · ${esc(CATSHORT[d.cat])}</div>${d.note?'<div>'+esc(d.note)+'</div>':''}
-    <div class="th"><div>${uL?'<img alt="" src="'+uL+'">':'Falta foto de lejos'}</div><div>${uC?'<img alt="" src="'+uC+'">':'Falta foto de cerca'}</div></div>
-    <div class="row"><label for="capIn" class="btn sm ${uL?'':'pri'}" data-cap="${i}|L">${uL?'Repetir':'Foto'} lejos</label><label for="capIn" class="btn sm ${uC||!uL?'':'pri'}" data-cap="${i}|C">${uC?'Repetir':'Foto'} cerca</label></div>
+    <div class="th" style="grid-template-columns:1fr"><div>${uF?'<img alt="" src="'+uF+'">':'Falta la foto del daño'}</div></div>
+    <label for="capIn" class="btn sm ${uF?'':'pri'}" data-cap="${i}|F">${uF?'Repetir foto':'Tomar foto del daño'}</label>
     <button class="btn sm" data-rm="${i}">Eliminar este daño</button></div>`}
   $('dList').innerHTML=h||'<p class="card big">Sin daños registrados en este espacio.</p>';
   $('bDNext').textContent=cur===steps.length-1?'Terminar':'Siguiente espacio';
@@ -346,10 +347,10 @@ $('bAddDmg').onclick=async()=>{const s=steps[cur],sp=V.spaces[s.si];
 $('dList').addEventListener('click',async e=>{const s=steps[cur],sp=V.spaces[s.si];const c=e.target.closest('[data-cap]'),r=e.target.closest('[data-rm]');
   if(c){const [i,side]=c.dataset.cap.split('|');dmgCapture={sp:sp.id,i:+i,side}}
   if(r){if(!await ask('¿Eliminar el daño '+(+r.dataset.rm+1)+' y sus fotos?'))return;const list=V.dmg[sp.id],d=list[+r.dataset.rm];
-    for(const sd of ['L','C']){await del('files',fkey(sp.id,'D'+d.id+sd));delete V.st[sp.id+'|D'+d.id+sd]}
+    for(const sd of ['L','C','F']){await del('files',fkey(sp.id,'D'+d.id+sd));delete V.st[sp.id+'|D'+d.id+sd]}
     list.splice(+r.dataset.rm,1);await saveVisit();renderDmg()}});
 capIn.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!dmgCapture)return;const {sp,i,side}=dmgCapture;const spc=V.spaces.find(x=>x.id===sp);const d=V.dmg[sp][i];
-  try{await storeCapture(sp,'D'+d.id+side,spc.n+' – Daño '+(i+1)+' '+(side==='L'?'lejos':'cerca'),f,false)}catch(err){busy(false)}
+  try{await storeCapture(sp,'D'+d.id+side,spc.n+' – Daño '+(i+1),f,false)}catch(err){busy(false)}
   dmgCapture=null;renderDmg()};
 $('bDPrev').onclick=()=>{cur--;renderStep()};
 $('bDNext').onclick=()=>{if(cur<steps.length-1){cur++;renderStep()}else renderSum()};
@@ -370,7 +371,7 @@ function numbering(){
       n++;nums.push(n);byCat[cat].push(n);files.push({key:fkey(sp.id,k),name:V.code+'_'+String(n).padStart(3,'0')+'_'+slug(sp.n)+'_'+slug(label)+'.jpg',sp:sp.n});return n};
     const vids=[];
     sp.shots.forEach(sh=>{const r=add(sh.k,sh.l,sh.c);if(sh.type==='video'&&r)vids.push(r);const st=V.st[sp.id+'|'+sh.k];if(!sh.opt&&!(st&&(st.ok||st.na)))pending.push(sp.n+' – '+sh.l)});
-    (V.dmg[sp.id]||[]).forEach((d,i)=>{const a=add('D'+d.id+'L','Dano'+(i+1)+'-lejos',d.cat),b=add('D'+d.id+'C','Dano'+(i+1)+'-cerca',d.cat);dm.push({...d,i:i+1,nums:[a,b].filter(x=>x)});if(!a||!b)pending.push(sp.n+' – daño '+(i+1)+' sin '+(!a?'foto de lejos':'foto de cerca'))});
+    (V.dmg[sp.id]||[]).forEach((d,i)=>{const a=add('D'+d.id+'F','Dano'+(i+1),d.cat);dm.push({...d,i:i+1,nums:[a].filter(x=>x)});if(!a)pending.push(sp.n+' – daño '+(i+1)+' sin foto')});
     const na=sp.shots.filter(sh=>(V.st[sp.id+'|'+sh.k]||{}).na).map(sh=>sh.l+': '+V.st[sp.id+'|'+sh.k].na);
     bySp.push({n:sp.n,nums,dm,vids,na})});
   return {files,bySp,byCat,pending,total:n,vids:vn};
